@@ -1,6 +1,6 @@
 # JARVIS AI
 
-A voice-enabled Flask assistant with command-specific operations, live search, and a local Ollama fallback.
+Voice-enabled Flask assistant with separate command operations, Tavily live search, and OpenAI cloud AI responses. No local Ollama installation is required.
 
 ## Project structure
 
@@ -18,29 +18,26 @@ Jarvis/
 ├── services/
 │   ├── command_router.py            # Picks the matching operation
 │   ├── search_service.py            # Tavily live search
-│   ├── ai_service.py                # Ollama fallback
+│   ├── ai_service.py                # OpenAI fallback
 │   └── jarvis_service.py            # Request orchestration
-├── Dockerfile                       # Production application image
-├── docker-compose.yml               # JARVIS + Ollama + HTTPS proxy
-└── Caddyfile                        # Automatic HTTPS configuration
+├── Dockerfile                       # Optional self-hosting image
+└── docker-compose.yml               # Optional HTTPS self-hosting stack
 ```
 
-## How a command is handled
+## Command flow
 
 ```text
-Question → command_router → matching operation → fixed operation response
-                         └→ no match → live search if needed → Ollama response
+Question → command_router → matching operation → fixed response
+                         └→ no match → live search if needed → OpenAI response
 ```
 
-For example, `Hey Jarvis, time kya hua hai?` is handled by `operations/datetime_operation.py`. A question such as `Python kya hai?` goes to `services/ai_service.py`.
+For example, `Hey Jarvis, time kya hua hai?` is handled by `operations/datetime_operation.py`. A normal question such as `Python kya hai?` is answered through `services/ai_service.py`.
 
 ## Add a new operation
 
 1. Create a file in `operations/`, for example `weather_operation.py`.
 2. Implement `can_handle(question)` and `execute(question)` using `operations/base.py`.
-3. Add the new operation to the list in `services/command_router.py`.
-
-This keeps the response and logic for each supported command separate from the AI fallback.
+3. Register the operation in `services/command_router.py`.
 
 ## Run locally
 
@@ -50,10 +47,10 @@ This keeps the response and logic for each supported command separate from the A
    pip install -r requirements.txt
    ```
 
-2. Start Ollama and download the model:
+2. Set an API key for the current PowerShell session. Do not commit the key:
 
    ```powershell
-   ollama pull qwen2.5:1.5b
+   $env:OPENAI_API_KEY="your_api_key"
    ```
 
 3. Start JARVIS:
@@ -64,64 +61,45 @@ This keeps the response and logic for each supported command separate from the A
 
 4. Open `http://localhost:5000` in Chrome or Edge and allow microphone access.
 
-## Use from a phone on the same Wi-Fi
+## Deploy on Render
 
-1. Keep the computer and phone on the same Wi-Fi network.
-2. Start JARVIS with `python main.py`.
-3. Run `ipconfig` on the computer and copy the Wi-Fi IPv4 address, for example `192.168.1.12`.
-4. On the phone, open `http://192.168.1.12:5000`.
+Before deploying, create an OpenAI API key in the OpenAI developer platform. Keep it private: it belongs only in Render's environment-variable screen, never in source code or GitHub.
 
-Text chat works over this address. Mobile browser microphone access needs HTTPS, so use the production deployment below for “Hey Jarvis” voice control.
+1. In Render, click **New +** → **Web Service**.
+2. Connect GitHub and select this repository.
+3. Use these service settings:
 
-## Production deployment: VPS + domain
+   | Render field | Value |
+   | --- | --- |
+   | Language | `Python 3` |
+   | Branch | `main` |
+   | Build Command | `pip install -r requirements.txt` |
+   | Start Command | `gunicorn --workers 1 --threads 4 --bind 0.0.0.0:$PORT main:app` |
+   | Health Check Path | `/health` |
 
-This deployment keeps the current local Ollama model architecture. You need:
+4. In **Environment Variables**, add:
 
-- A Linux VPS with Docker Compose installed; start with at least 8 GB RAM for a dependable Ollama setup.
-- A domain or subdomain, for example `jarvis.example.com`.
-- DNS `A` record pointing that domain to the VPS public IP.
-- Firewall and cloud security rules allowing inbound TCP ports `80` and `443`.
+   | Key | Value |
+   | --- | --- |
+   | `OPENAI_API_KEY` | Your secret API key |
+   | `OPENAI_MODEL` | `gpt-6-luna` |
+   | `JARVIS_TIMEZONE` | `Asia/Kolkata` |
+   | `TAVILY_API_KEY` | Optional; enables live weather/news/search |
 
-### Deploy
+5. Click **Create Web Service**.
+6. When the deploy status becomes **Live**, open the generated `https://...onrender.com` URL. HTTPS enables mobile microphone access.
 
-1. Copy the project to the VPS:
+After every local code change, update the deployment with:
 
-   ```bash
-   git clone <your-private-repository-url> jarvis
-   cd jarvis
-   ```
-
-2. Create private environment settings:
-
-   ```bash
-   cp .env.example .env
-   ```
-
-   Edit `.env` and set `JARVIS_DOMAIN` to the real domain. Add `TAVILY_API_KEY` only if live web search is required. Never commit `.env`.
-
-3. Start the app, AI model server, and automatic HTTPS proxy:
-
-   ```bash
-   docker compose up -d --build
-   ```
-
-4. Download the model into the persistent Ollama volume:
-
-   ```bash
-   docker compose exec ollama ollama pull qwen2.5:1.5b
-   ```
-
-5. Check that JARVIS is online:
-
-   ```bash
-   curl https://jarvis.example.com/health
-   ```
-
-Open `https://jarvis.example.com` on desktop or mobile. Caddy obtains and renews the HTTPS certificate once the domain DNS and ports are configured.
+```powershell
+git add .
+git commit -m "Describe the change"
+git push
+```
 
 ## Production notes
 
-- Do not publish a raw Ollama or Flask port; only Caddy exposes ports `80` and `443`.
-- Keep the server, Ollama volume, and Docker images updated.
-- Add authentication and rate limiting before sharing a public JARVIS URL. Otherwise, anyone who knows the URL can consume your AI and search API resources.
-- Browser wake-word recognition works only while the web page is open. True background wake-word behavior requires a native Android/iOS app.
+- Set an API usage/spend limit before publishing the link widely.
+- Add login and rate limiting before sharing a public JARVIS URL.
+- Browser wake-word recognition works while the web page is open. True background wake-word behavior needs a native Android/iOS app.
+- `docker-compose.yml` is optional for self-hosting. It uses OpenAI; it does not run Ollama.
