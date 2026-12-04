@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <title>JARVIS AI</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+  <main class="assistant-shell">
+
+  <h2> A S S I S T A N T </h2>
+
+  <div class="orb">
+    <div class="glow"></div>
+    <div class="ring"></div>
+    <div class="dots"></div>
+  </div>
+
+  <section class="assistant-info" aria-label="JARVIS status">
+    <p class="info-label">STATUS</p>
+    <p id="status" aria-live="polite">● AI-ASSISTANT</p>
+    <p id="voiceHint" class="voice-hint">Say “Hey Jarvis” to wake me up.</p>
+  </section>
+
+  <form id="askForm">
+    <input id="question"
+           placeholder="Type a question..."
+           autocomplete="off"
+           autocapitalize="sentences"
+           enterkeyhint="send"
+           required>
+    <button type="submit">Ask</button>
+  </form>
+
+  <section id="answerPanel" class="answer-panel" aria-live="polite" hidden>
+    <p class="answer-label">JARVIS RESPONSE</p>
+    <p id="answer"></p>
+  </section>
+
+  </main>
+
+</body>
+</html>
