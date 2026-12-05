@@ -114,6 +114,35 @@ h2 {
   background: rgba(16, 16, 26, 0.64);
 }
 
+.mission-panel {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 139, 69, 0.38);
+  border-radius: 12px;
+  background: linear-gradient(115deg, rgba(65, 21, 10, 0.72), rgba(25, 18, 24, 0.85));
+}
+
+.mission-panel p:not(.info-label) {
+  margin: 5px 0 0;
+  color: #ffd7bb;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.mission-panel button {
+  min-height: 38px;
+  padding: 8px 12px;
+  flex: 0 0 auto;
+  border-color: #d7743e;
+  color: #ffd9c2;
+  white-space: nowrap;
+  font-size: 0.82rem;
+}
+
 #chatAllowance {
   margin: 0;
   color: #c3c6ff;
@@ -207,6 +236,25 @@ button:disabled {
   text-align: center;
 }
 
+.voice-language {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: #b8bcdf;
+  font-size: 0.78rem;
+}
+
+.voice-language select {
+  min-height: 32px;
+  padding: 5px 8px;
+  border: 1px solid #5750a0;
+  border-radius: 6px;
+  background: #10101a;
+  color: white;
+  font: inherit;
+}
+
 body.voice-active .ring {
   animation: rotate 1.5s linear infinite;
 }
@@ -218,6 +266,19 @@ body.voice-active .glow {
 
 body.voice-active .dots {
   animation: rotate 2s linear infinite reverse;
+}
+
+body.armor-mission .ring {
+  background: conic-gradient(#ffdf79, #ed5b27, #ffe6a0, #ec5424, #ffdf79);
+}
+
+body.armor-mission .glow {
+  background: conic-gradient(#ffbf4a, #e34217, #ffd56d, #e34217, #ffbf4a);
+}
+
+body.armor-mission .mission-panel {
+  border-color: rgba(255, 198, 84, 0.85);
+  box-shadow: 0 0 24px rgba(255, 111, 41, 0.18);
 }
 
 @media (max-width: 460px) {
@@ -255,6 +316,15 @@ body.voice-active .dots {
   .assistant-info,
   .answer-panel {
     padding: 14px;
+  }
+
+  .mission-panel {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .mission-panel button {
+    width: 100%;
   }
 }
 

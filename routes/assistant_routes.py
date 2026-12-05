@@ -46,6 +46,25 @@ def register_routes(
             return "Password kam se kam 8 characters ka hona chahiye"
         return None
 
+    def mission_history(data: dict) -> list[dict[str, str]]:
+        """Keep only a short, well-formed client-side role-play transcript."""
+        raw_history = data.get("mission_history", [])
+        if not isinstance(raw_history, list):
+            return []
+
+        history = []
+        for turn in raw_history[-12:]:
+            if not isinstance(turn, dict):
+                continue
+            role = turn.get("role")
+            content = turn.get("content")
+            if role not in {"user", "assistant"} or not isinstance(content, str):
+                continue
+            cleaned_content = content.strip()[:1200]
+            if cleaned_content:
+                history.append({"role": role, "content": cleaned_content})
+        return history
+
     @app.get("/")
     def home():
         return send_from_directory(app.root_path, "hud.html")
@@ -117,6 +136,7 @@ def register_routes(
     def ask():
         data = request.get_json(silent=True) or {}
         question = data.get("question", "").strip()
+        armor_mission = data.get("armor_mission") is True
 
         if not question:
             return jsonify({"error": "Sawaal likho"}), 400
@@ -140,7 +160,11 @@ def register_routes(
             chats_used = None
 
         try:
-            response = jarvis_service.answer(question)
+            response = jarvis_service.answer(
+                question,
+                armor_mission=armor_mission,
+                mission_history=mission_history(data) if armor_mission else None,
+            )
             return jsonify(
                 {
                     "answer": response.answer,

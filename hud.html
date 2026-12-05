@@ -33,11 +33,27 @@
     <p class="info-label">STATUS</p>
     <p id="status" aria-live="polite">● AI-ASSISTANT</p>
     <p id="voiceHint" class="voice-hint">Say “Hey Jarvis” to wake me up.</p>
+    <label class="voice-language" for="voiceLanguage">
+      Voice input language
+      <select id="voiceLanguage">
+        <option value="hi-IN">Hindi</option>
+        <option value="mr-IN">Marathi</option>
+        <option value="en-IN">English</option>
+      </select>
+    </label>
   </section>
 
   <section class="access-bar" aria-label="Chat access">
     <p id="chatAllowance" aria-live="polite">Checking free chats...</p>
     <button id="showAuthButton" type="button" class="secondary-button">Sign up / Login</button>
+  </section>
+
+  <section class="mission-panel" aria-label="Armor Mission Mode">
+    <div>
+      <p class="info-label">ARMOR MISSION MODE</p>
+      <p id="missionStatus">Offline — start an original high-tech mission.</p>
+    </div>
+    <button id="missionButton" type="button" class="secondary-button">Start mission</button>
   </section>
 
   <form id="askForm">

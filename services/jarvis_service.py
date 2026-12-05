@@ -13,10 +13,16 @@ class JarvisService:
         self.search_service = LiveSearchService(settings)
         self.ai_service = AiService(settings)
 
-    def answer(self, question: str) -> OperationResponse:
-        operation_response = self.command_router.route(question)
-        if operation_response:
-            return operation_response
+    def answer(
+        self,
+        question: str,
+        armor_mission: bool = False,
+        mission_history: list[dict[str, str]] | None = None,
+    ) -> OperationResponse:
+        if not armor_mission:
+            operation_response = self.command_router.route(question)
+            if operation_response:
+                return operation_response
 
         live_context = None
         sources = []
@@ -25,7 +31,12 @@ class JarvisService:
             if search_error:
                 return OperationResponse(answer=search_error)
 
-        answer = self.ai_service.ask(question, live_context)
+        answer = self.ai_service.ask(
+            question,
+            live_context,
+            armor_mission=armor_mission,
+            mission_history=mission_history,
+        )
         return OperationResponse(
             answer=answer,
             realtime=bool(live_context),

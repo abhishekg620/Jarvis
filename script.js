@@ -15,6 +15,9 @@ const authPassword = document.getElementById("authPassword");
 const authMessage = document.getElementById("authMessage");
 const loginButton = document.getElementById("loginButton");
 const installButton = document.getElementById("installButton");
+const voiceLanguage = document.getElementById("voiceLanguage");
+const missionButton = document.getElementById("missionButton");
+const missionStatus = document.getElementById("missionStatus");
 //const loginButton = document.getElementsById("loginButton");
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -27,9 +30,30 @@ let restartTimer;
 let isAuthenticated = false;
 let guestChatsRemaining = 10;
 let deferredInstallPrompt;
+let armorMissionEnabled = false;
+let missionHistory = [];
+const MAX_MISSION_TURNS = 12;
 
 function setStatus(message) {
     statusText.textContent = message;
+}
+
+function setArmorMission(enabled) {
+    armorMissionEnabled = enabled;
+    missionHistory = [];
+    document.body.classList.toggle("armor-mission", enabled);
+    missionButton.textContent = enabled ? "End mission" : "Start mission";
+    missionStatus.textContent = enabled
+        ? "Online — armor systems ready. Tell JARVIS your mission objective."
+        : "Offline — start an original high-tech mission.";
+    if (enabled) {
+        setStatus("ARMOR PROTOCOL READY");
+    }
+}
+
+function rememberMissionTurn(role, content) {
+    missionHistory.push({ role, content });
+    missionHistory = missionHistory.slice(-MAX_MISSION_TURNS);
 }
 
 function updateChatControls() {
@@ -198,7 +222,9 @@ function speakAnswer(answer) {
     setVoiceActive(true);
 
     const speech = new SpeechSynthesisUtterance(answer);
-    speech.lang = /[\u0900-\u097F]/.test(answer) ? "hi-IN" : "en-IN";
+    speech.lang = /[\u0900-\u097F]/.test(answer)
+        ? (voiceLanguage.value === "mr-IN" ? "mr-IN" : "hi-IN")
+        : "en-IN";
     speech.rate = 1;
     speech.onend = () => {
         setVoiceActive(false);
@@ -240,12 +266,17 @@ async function askJarvis(question) {
     updateChatControls();
 
     try {
+        const missionRequest = armorMissionEnabled;
         const response = await fetch("/ask", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify({ question })
+            body: JSON.stringify({
+                question,
+                armor_mission: missionRequest,
+                mission_history: missionRequest ? missionHistory : []
+            })
         });
 
         const data = await response.json();
@@ -264,6 +295,10 @@ async function askJarvis(question) {
 
         answerBox.textContent = data.answer;
         answerPanel.hidden = false;
+        if (missionRequest) {
+            rememberMissionTurn("user", question);
+            rememberMissionTurn("assistant", data.answer);
+        }
         setChatAccess(data.access);
         setStatus("SPEAKING...");
         speakAnswer(data.answer);
@@ -311,6 +346,22 @@ authForm.addEventListener("submit", (event) => {
 
 loginButton.addEventListener("click", () => submitAuth("/auth/login"));
 
+missionButton.addEventListener("click", () => {
+    stopSpeaking();
+    setArmorMission(!armorMissionEnabled);
+    questionInput.focus();
+});
+
+voiceLanguage.addEventListener("change", () => {
+    if (recognition && isListening) {
+        recognition.stop();
+    }
+    if (recognition) {
+        recognition.lang = voiceLanguage.value;
+    }
+    voiceHint.textContent = `Voice input language: ${voiceLanguage.options[voiceLanguage.selectedIndex].text}.`;
+});
+
 if (!window.isSecureContext) {
     shouldListenForWakeWord = false;
     setStatus("VOICE NEEDS HTTPS");
@@ -319,7 +370,7 @@ if (!window.isSecureContext) {
     voiceHint.textContent = "Always-on voice is not supported in this browser. Try Chrome or Edge.";
 } else {
     recognition = new SpeechRecognition();
-    recognition.lang = "hi-IN";
+    recognition.lang = voiceLanguage.value;
     recognition.continuous = true;
     recognition.interimResults = false;
 
