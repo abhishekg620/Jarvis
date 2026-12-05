@@ -5,6 +5,15 @@ const answerBox = document.getElementById("answer");
 const answerPanel = document.getElementById("answerPanel");
 const askButton = form.querySelector("button");
 const voiceHint = document.getElementById("voiceHint");
+const chatAllowance = document.getElementById("chatAllowance");
+const showAuthButton = document.getElementById("showAuthButton");
+const authModal = document.getElementById("authModal");
+const closeAuthButton = document.getElementById("closeAuthButton");
+const authForm = document.getElementById("authForm");
+const authEmail = document.getElementById("authEmail");
+const authPassword = document.getElementById("authPassword");
+const authMessage = document.getElementById("authMessage");
+const loginButton = document.getElementById("loginButton");
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 let recognition;
@@ -13,9 +22,88 @@ let isAsking = false;
 let shouldListenForWakeWord = true;
 let waitingForCommand = false;
 let restartTimer;
+let isAuthenticated = false;
+let guestChatsRemaining = 10;
 
 function setStatus(message) {
     statusText.textContent = message;
+}
+
+function updateChatControls() {
+    const requiresAuth = !isAuthenticated && guestChatsRemaining <= 0;
+    questionInput.disabled = requiresAuth;
+    askButton.disabled = isAsking || requiresAuth;
+}
+
+function setChatAccess(access) {
+    if (!access) {
+        return;
+    }
+
+    isAuthenticated = Boolean(access.authenticated);
+    if (isAuthenticated) {
+        chatAllowance.textContent = `Logged in as ${access.email}`;
+        showAuthButton.textContent = "Logout";
+    } else {
+        guestChatsRemaining = Number(access.guest_chats_remaining ?? guestChatsRemaining);
+        const limit = Number(access.guest_chat_limit ?? 10);
+        chatAllowance.textContent = `${guestChatsRemaining} of ${limit} free chats remaining`;
+        showAuthButton.textContent = "Sign up / Login";
+    }
+    updateChatControls();
+}
+
+function showAuthModal(message) {
+    authMessage.textContent = message || "Create an account or log in to continue chatting.";
+    authModal.hidden = false;
+    pauseWakeWordListening();
+    authEmail.focus();
+}
+
+function hideAuthModal() {
+    authModal.hidden = true;
+    if (!isAsking) {
+        resumeWakeWordListening();
+    }
+}
+
+async function loadAuthStatus() {
+    try {
+        const response = await fetch("/auth/status");
+        const data = await response.json();
+        if (response.ok) {
+            setChatAccess(data.access);
+        }
+    } catch (error) {
+        chatAllowance.textContent = "Could not check chat access";
+    }
+}
+
+async function submitAuth(path) {
+    const email = authEmail.value.trim();
+    const password = authPassword.value;
+    if (!email || !password) {
+        authMessage.textContent = "Email aur password likho.";
+        return;
+    }
+
+    try {
+        const response = await fetch(path, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password })
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || "Account request failed");
+        }
+        setChatAccess(data.access);
+        authPassword.value = "";
+        hideAuthModal();
+        setStatus("READY");
+    } catch (error) {
+        authMessage.textContent = error.message;
+    }
 }
 
 function setListening(listening) {
@@ -103,13 +191,18 @@ async function askJarvis(question) {
         return;
     }
 
+    if (!isAuthenticated && guestChatsRemaining <= 0) {
+        showAuthModal("Your 10 free chats are complete. Sign in to continue.");
+        return;
+    }
+
     pauseWakeWordListening();
     isAsking = true;
     questionInput.value = question;
     setStatus("THINKING...");
     answerBox.textContent = "";
     answerPanel.hidden = true;
-    askButton.disabled = true;
+    updateChatControls();
 
     try {
         const response = await fetch("/ask", {
@@ -123,6 +216,10 @@ async function askJarvis(question) {
         const data = await response.json();
 
         if (!response.ok) {
+            if (data.requires_auth) {
+                setChatAccess(data.access);
+                showAuthModal(data.error);
+            }
             throw new Error(data.error || "Server error");
         }
 
@@ -132,16 +229,19 @@ async function askJarvis(question) {
 
         answerBox.textContent = data.answer;
         answerPanel.hidden = false;
+        setChatAccess(data.access);
         setStatus("SPEAKING...");
         speakAnswer(data.answer);
     } catch (error) {
         setStatus("ERROR");
         answerBox.textContent = error.message;
         answerPanel.hidden = false;
-        resumeWakeWordListening();
+        if (authModal.hidden) {
+            resumeWakeWordListening();
+        }
     } finally {
         isAsking = false;
-        askButton.disabled = false;
+        updateChatControls();
     }
 }
 
@@ -157,6 +257,24 @@ form.addEventListener("submit", async (event) => {
     stopSpeaking();
     await askJarvis(question);
 });
+
+showAuthButton.addEventListener("click", async () => {
+    if (isAuthenticated) {
+        await fetch("/auth/logout", { method: "POST" });
+        await loadAuthStatus();
+        return;
+    }
+    showAuthModal();
+});
+
+closeAuthButton.addEventListener("click", hideAuthModal);
+
+authForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    submitAuth("/auth/register");
+});
+
+loginButton.addEventListener("click", () => submitAuth("/auth/login"));
 
 if (!window.isSecureContext) {
     shouldListenForWakeWord = false;
@@ -246,3 +364,5 @@ if (!window.isSecureContext) {
     // Starts as soon as the page loads. The browser will request microphone access once.
     listenForWakeWord();
 }
+
+loadAuthStatus();

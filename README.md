@@ -85,6 +85,10 @@ Before deploying, create an OpenAI API key in the OpenAI developer platform. Kee
    | `OPENAI_MODEL` | `gpt-6-luna` |
    | `JARVIS_TIMEZONE` | `Asia/Kolkata` |
    | `TAVILY_API_KEY` | Optional; enables live weather/news/search |
+| `JARVIS_SECRET_KEY` | A long random value; keeps account sessions valid after a restart |
+| `JARVIS_DATABASE_PATH` | `/var/data/jarvis.db` when using a Render persistent disk; defaults to `jarvis.db` locally |
+| `JARVIS_SECURE_COOKIES` | Set to `true` if your production host does not set Render's `RENDER=true` variable |
+| `JARVIS_GUEST_CHAT_LIMIT` | Optional; defaults to `10` free guest chats |
 
 5. Click **Create Web Service**.
 6. When the deploy status becomes **Live**, open the generated `https://...onrender.com` URL. HTTPS enables mobile microphone access.
@@ -101,5 +105,6 @@ git push
 
 - Set an API usage/spend limit before publishing the link widely.
 - Add login and rate limiting before sharing a public JARVIS URL.
+- Guests can ask 10 questions before they must create an account or log in. Accounts and guest counters use SQLite. Render's free service has no persistent disk, so attach a persistent disk or use an external database before relying on accounts in production.
 - Browser wake-word recognition works while the web page is open. True background wake-word behavior needs a native Android/iOS app.
 - `docker-compose.yml` is optional for self-hosting. It uses OpenAI; it does not run Ollama.
