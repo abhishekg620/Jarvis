@@ -190,6 +190,16 @@ button:disabled {
   font-size: 0.82rem;
 }
 
+.install-button {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 5;
+  min-height: 38px;
+  padding: 8px 12px;
+  font-size: 0.82rem;
+}
+
 .voice-hint {
   margin: 8px 0 0;
   color: #9ca4d8;

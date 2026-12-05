@@ -61,6 +61,10 @@ For example, `Hey Jarvis, time kya hua hai?` is handled by `operations/datetime_
 
 4. Open `http://localhost:5000` in Chrome or Edge and allow microphone access.
 
+## Install as an app
+
+After deploying over HTTPS, open the JARVIS site in Chrome or Edge. Use the **Install app** button when it appears, or select **Install app** from the browser menu. JARVIS will then open from its own icon in a standalone app window. The interface loads offline after its first visit, while AI replies and voice recognition still require an internet connection.
+
 ## Deploy on Render
 
 Before deploying, create an OpenAI API key in the OpenAI developer platform. Keep it private: it belongs only in Render's environment-variable screen, never in source code or GitHub.

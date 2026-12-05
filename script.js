@@ -14,6 +14,7 @@ const authEmail = document.getElementById("authEmail");
 const authPassword = document.getElementById("authPassword");
 const authMessage = document.getElementById("authMessage");
 const loginButton = document.getElementById("loginButton");
+const installButton = document.getElementById("installButton");
 //const loginButton = document.getElementsById("loginButton");
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -25,6 +26,7 @@ let waitingForCommand = false;
 let restartTimer;
 let isAuthenticated = false;
 let guestChatsRemaining = 10;
+let deferredInstallPrompt;
 
 function setStatus(message) {
     statusText.textContent = message;
@@ -78,6 +80,38 @@ async function loadAuthStatus() {
     } catch (error) {
         chatAllowance.textContent = "Could not check chat access";
     }
+}
+
+function setUpAppInstall() {
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+            navigator.serviceWorker.register("/service-worker.js").catch(() => {
+                // The assistant still works online if offline support is unavailable.
+            });
+        });
+    }
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        installButton.hidden = false;
+    });
+
+    installButton.addEventListener("click", async () => {
+        if (!deferredInstallPrompt) {
+            return;
+        }
+
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = undefined;
+        installButton.hidden = true;
+    });
+
+    window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = undefined;
+        installButton.hidden = true;
+    });
 }
 
 async function submitAuth(path) {
@@ -367,3 +401,4 @@ if (!window.isSecureContext) {
 }
 
 loadAuthStatus();
+setUpAppInstall();

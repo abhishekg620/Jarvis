@@ -58,6 +58,18 @@ def register_routes(
     def javascript():
         return send_from_directory(app.root_path, "script.js")
 
+    @app.get("/manifest.webmanifest")
+    def web_manifest():
+        return send_from_directory(app.root_path, "manifest.webmanifest")
+
+    @app.get("/service-worker.js")
+    def service_worker():
+        return send_from_directory(app.root_path, "service-worker.js")
+
+    @app.get("/jarvis-icon.svg")
+    def app_icon():
+        return send_from_directory(app.root_path, "jarvis-icon.svg")
+
     @app.get("/health")
     def health():
         return jsonify({"status": "ok"})
