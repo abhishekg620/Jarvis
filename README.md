@@ -111,6 +111,7 @@ git push
 - Add login and rate limiting before sharing a public JARVIS URL.
 - Guests can ask 10 questions before they must create an account or log in. Accounts and guest counters use SQLite. Render's free service has no persistent disk, so attach a persistent disk or use an external database before relying on accounts in production.
 - JARVIS replies in the same language as the latest question. For voice input, select Hindi, Marathi, or English before speaking; typed questions can use any language supported by the AI model.
+- The built-in **Energetic assistant** voice uses the browser's available Hindi, Marathi, or English voice and increases its pace slightly. The exact voice depends on the phone or browser.
 - **Armor Mission Mode** starts an original high-tech armored-hero role-play. It keeps the last six exchanges only for the current browser session and uses the same guest-chat limit as normal chat.
 - Browser wake-word recognition works while the web page is open. True background wake-word behavior needs a native Android/iOS app.
 - `docker-compose.yml` is optional for self-hosting. It uses OpenAI; it does not run Ollama.

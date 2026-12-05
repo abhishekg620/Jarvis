@@ -16,6 +16,7 @@ const authMessage = document.getElementById("authMessage");
 const loginButton = document.getElementById("loginButton");
 const installButton = document.getElementById("installButton");
 const voiceLanguage = document.getElementById("voiceLanguage");
+const voiceStyle = document.getElementById("voiceStyle");
 const missionButton = document.getElementById("missionButton");
 const missionStatus = document.getElementById("missionStatus");
 //const loginButton = document.getElementsById("loginButton");
@@ -33,6 +34,20 @@ let deferredInstallPrompt;
 let armorMissionEnabled = false;
 let missionHistory = [];
 const MAX_MISSION_TURNS = 12;
+
+function restoreVoicePreferences() {
+    const savedLanguage = localStorage.getItem("jarvis-voice-language");
+    const savedStyle = localStorage.getItem("jarvis-voice-style");
+    if (savedLanguage && [...voiceLanguage.options].some((option) => option.value === savedLanguage)) {
+        voiceLanguage.value = savedLanguage;
+    }
+    if (savedStyle && [...voiceStyle.options].some((option) => option.value === savedStyle)) {
+        voiceStyle.value = savedStyle;
+    }
+    if (recognition) {
+        recognition.lang = voiceLanguage.value;
+    }
+}
 
 function setStatus(message) {
     statusText.textContent = message;
@@ -181,6 +196,24 @@ function stopSpeaking() {
     setVoiceActive(false);
 }
 
+function speechLocaleForAnswer(answer) {
+    if (/[\u0900-\u097F]/.test(answer)) {
+        return voiceLanguage.value === "mr-IN" ? "mr-IN" : "hi-IN";
+    }
+    return "en-IN";
+}
+
+function matchingBrowserVoice(locale) {
+    if (!("speechSynthesis" in window)) {
+        return null;
+    }
+
+    const languageCode = locale.split("-")[0].toLowerCase();
+    return speechSynthesis.getVoices().find((voice) =>
+        voice.lang.toLowerCase().startsWith(languageCode)
+    ) || null;
+}
+
 function listenForWakeWord() {
     if (!SpeechRecognition || !shouldListenForWakeWord || isAsking || isListening) {
         return;
@@ -222,10 +255,10 @@ function speakAnswer(answer) {
     setVoiceActive(true);
 
     const speech = new SpeechSynthesisUtterance(answer);
-    speech.lang = /[\u0900-\u097F]/.test(answer)
-        ? (voiceLanguage.value === "mr-IN" ? "mr-IN" : "hi-IN")
-        : "en-IN";
-    speech.rate = 1;
+    speech.lang = speechLocaleForAnswer(answer);
+    speech.voice = matchingBrowserVoice(speech.lang);
+    speech.rate = voiceStyle.value === "energetic" ? 1.15 : 1;
+    speech.pitch = voiceStyle.value === "energetic" ? 1.08 : 1;
     speech.onend = () => {
         setVoiceActive(false);
         setStatus("SAY 'HEY JARVIS'");
@@ -359,7 +392,13 @@ voiceLanguage.addEventListener("change", () => {
     if (recognition) {
         recognition.lang = voiceLanguage.value;
     }
-    voiceHint.textContent = `Voice input language: ${voiceLanguage.options[voiceLanguage.selectedIndex].text}.`;
+    localStorage.setItem("jarvis-voice-language", voiceLanguage.value);
+    voiceHint.textContent = `Voice language: ${voiceLanguage.options[voiceLanguage.selectedIndex].text}.`;
+});
+
+voiceStyle.addEventListener("change", () => {
+    localStorage.setItem("jarvis-voice-style", voiceStyle.value);
+    voiceHint.textContent = "Energetic assistant voice is active.";
 });
 
 if (!window.isSecureContext) {
@@ -451,5 +490,6 @@ if (!window.isSecureContext) {
     listenForWakeWord();
 }
 
+restoreVoicePreferences();
 loadAuthStatus();
 setUpAppInstall();
