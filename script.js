@@ -14,6 +14,7 @@ const authEmail = document.getElementById("authEmail");
 const authPassword = document.getElementById("authPassword");
 const authMessage = document.getElementById("authMessage");
 const loginButton = document.getElementById("loginButton");
+//const loginButton = document.getElementsById("loginButton");
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 let recognition;
